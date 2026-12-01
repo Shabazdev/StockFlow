@@ -1,0 +1,160 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("STAFF") // ADMIN, MANAGER, STAFF
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  purchases      Purchase[]
+  sales          Sale[]
+  stockMovements StockMovement[]
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  sku           String   @unique
+  name          String
+  barcode       String?
+  categoryId    String
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  description   String?
+  purchasePrice Decimal  @default(0)
+  sellingPrice  Decimal  @default(0)
+  stock         Int      @default(0)
+  minStock      Int      @default(5)
+  unit          String   @default("pcs")
+  imageUrl      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  purchaseItems PurchaseItem[]
+  saleItems     SaleItem[]
+  stockMovements StockMovement[]
+}
+
+model Supplier {
+  id            String   @id @default(uuid())
+  name          String
+  contactPerson String?
+  email         String?
+  phone         String?
+  address       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  purchases Purchase[]
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales Sale[]
+}
+
+model Purchase {
+  id            String   @id @default(uuid())
+  invoiceNumber String   @unique
+  supplierId    String
+  supplier      Supplier @relation(fields: [supplierId], references: [id])
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  totalAmount   Decimal  @default(0)
+  status        String   @default("COMPLETED") // PENDING, COMPLETED, CANCELLED
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  items PurchaseItem[]
+}
+
+model PurchaseItem {
+  id         String   @id @default(uuid())
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  quantity   Int
+  unitCost   Decimal
+  subtotal   Decimal
+}
+
+model Sale {
+  id            String   @id @default(uuid())
+  invoiceNumber String   @unique
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id])
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  totalAmount   Decimal  @default(0)
+  discount      Decimal  @default(0)
+  tax           Decimal  @default(0)
+  paymentMethod String   @default("CASH") // CASH, CARD, BANK
+  status        String   @default("COMPLETED") // COMPLETED, REFUNDED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  items SaleItem[]
+}
+
+model SaleItem {
+  id        String   @id @default(uuid())
+  saleId    String
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Decimal
+  subtotal  Decimal
+}
+
+model StockMovement {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  type        String   // IN, OUT, ADJUSTMENT
+  quantity    Int
+  referenceId String?  // purchaseId or saleId
+  notes       String?
+  createdAt   DateTime @default(now())
+}
+
+model BusinessSettings {
+  id          String   @id @default("default")
+  companyName String   @default("StockFlow Enterprise")
+  email       String   @default("admin@stockflow.com")
+  phone       String   @default("+880 1700 000000")
+  address     String   @default("Gulshan Avenue, Dhaka, Bangladesh")
+  currency    String   @default("BDT")
+  taxRate     Decimal  @default(5.0)
+  logoUrl     String?
+  updatedAt   DateTime @updatedAt
+}

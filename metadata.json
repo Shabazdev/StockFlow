@@ -1,0 +1,6 @@
+{
+  "name": "StockFlow Inventory SaaS",
+  "description": "Professional Inventory Management SaaS with Products, Stock, Suppliers, Purchases, Sales, and Business Reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
